@@ -1,16 +1,34 @@
-import pandas as pd
 import ast
+from pathlib import Path
+from zipfile import ZipFile
+
+import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+DATA_DIR = Path(__file__).resolve().parent
+MOVIES_FILE = "tmdb_5000_movies.csv"
+CREDITS_FILE = "tmdb_5000_credits.csv"
+
+
+def _read_catalog():
+    movies_path = DATA_DIR / MOVIES_FILE
+    credits_path = DATA_DIR / CREDITS_FILE
+    if movies_path.is_file() and credits_path.is_file():
+        return pd.read_csv(movies_path), pd.read_csv(credits_path)
+
+    with ZipFile(DATA_DIR / "data.zip") as archive:
+        with archive.open(MOVIES_FILE) as movies, archive.open(CREDITS_FILE) as credits:
+            return pd.read_csv(movies), pd.read_csv(credits)
+
 
 def load_and_process_data(): # loads the data and return as df
     print("Loading local CSV files...")
     try:
-        movies_df = pd.read_csv('tmdb_5000_movies.csv')
-        credits_df = pd.read_csv('tmdb_5000_credits.csv')
+        movies_df, credits_df = _read_catalog()
     except FileNotFoundError:
         print("\nERROR: Could not find CSV files.")
-        print("Please make sure 'tmdb_5000_movies.csv' and 'tmdb_5000_credits.csv' are in the root directory.\n")
+        print("Keep data.zip or both TMDB CSV files in the project directory.\n")
         return None, None
     except Exception as e:
         print(f"\nAn error occurred while reading the CSV files: {e}\n")
@@ -18,8 +36,7 @@ def load_and_process_data(): # loads the data and return as df
 
     print("Data loaded successfully. Processing...")
     
-    # merge and select feature
-    movies = movies_df.merge(credits_df, on='title')
+    movies = movies_df.merge(credits_df.drop(columns="title"), left_on="id", right_on="movie_id")
     movies = movies[['movie_id', 'title', 'overview', 'genres', 'keywords', 'cast', 'crew']]
     movies.dropna(inplace=True)
 
@@ -72,25 +89,25 @@ def load_and_process_data(): # loads the data and return as df
    # create a new column "tags"
     movies['tags'] = movies['overview'] + movies['genres'] + movies['keywords'] + movies['cast'] + movies['crew']
     
-    new_df = movies[['movie_id', 'title', 'tags']]
+    new_df = movies[['movie_id', 'title', 'tags']].reset_index(drop=True)
     new_df['tags'] = new_df['tags'].apply(lambda x: " ".join(x).lower())
 
     # similiarity calculation and vectorizing THE TEXT!!!
     print("Vectorizing text and calculating similarity matrix...")
     vectorizer = TfidfVectorizer(max_features=5000, stop_words='english')
-    vectors = vectorizer.fit_transform(new_df['tags']).toarray()
+    vectors = vectorizer.fit_transform(new_df['tags'])
     similarity = cosine_similarity(vectors)
     
     print("Processing complete.")
     return new_df, similarity
 
-def get_recommendations(movie_title, df, similarity_matrix): # RETURNS 5 SIMILIAR MOVIE
-    try:
-        movie_index = df[df['title'] == movie_title].index[0]
-        distances = similarity_matrix[movie_index]
-        movies_list = sorted(list(enumerate(distances)), reverse=True, key=lambda x: x[1])[1:6]
-        
-        recommended_movies = [df.iloc[i[0]].title for i in movies_list]
-        return recommended_movies
-    except IndexError:
-        return [f"Movie '{movie_title}' not found in the dataset."]
+def get_recommendations(movie_title, df, similarity_matrix):
+    title = movie_title.strip().casefold()
+    position = next((i for i, current in enumerate(df["title"]) if current.casefold() == title), None)
+    if position is None:
+        return []
+
+    scores = similarity_matrix[position]
+    candidates = (i for i in range(len(scores)) if i != position)
+    closest = sorted(candidates, key=lambda i: scores[i], reverse=True)[:5]
+    return [df.iloc[i]["title"] for i in closest]
