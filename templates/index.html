@@ -1,39 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Evan's Movie Recommendation</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Movie Recommender</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <header>
-            <h1>Movie Recommendation Engine :)</h1>
-            <p>Select a movie you like, and i'll suggest what to watch next!</p>
+            <h1>Find your next film</h1>
+            <p>Pick a movie you like to find films with similar stories, genres, or cast.</p>
         </header>
 
-        <form action="/" method="POST">
-            <input list="movie-titles" id="movie-choice" name="movie" placeholder="Type or select a movie..." required>
+        <form action="/" method="post">
+            <label for="movie-choice">Movie title</label>
+            <div class="search">
+                <input list="movie-titles" id="movie-choice" name="movie"
+                       placeholder="Search by title" value="{{ selected_movie }}" required>
+                <button type="submit">Find similar films</button>
+            </div>
             <datalist id="movie-titles">
                 {% for title in movie_titles %}
                     <option value="{{ title }}">
                 {% endfor %}
             </datalist>
-            <button type="submit">Get Recommendations</button>
         </form>
 
         {% if recommendations %}
-        <div class="results">
-            <h2>Recommendations for "{{ selected_movie }}"</h2>
-            <ul>
+        <section class="results" aria-labelledby="results-title">
+            <h2 id="results-title">Similar to {{ selected_movie }}</h2>
+            <ol>
                 {% for movie in recommendations %}
                     <li>{{ movie }}</li>
                 {% endfor %}
-            </ul>
-        </div>
+            </ol>
+        </section>
+        {% elif recommendations is not none %}
+        <p class="feedback" role="status">No match found. Try choosing a title from the list.</p>
         {% endif %}
-    </div>
+    </main>
 </body>
 </html>

@@ -35,7 +35,7 @@ movies['tags'] = movies['overview'] + movies['genres'] + movies['keywords'] + mo
 
 # Vectorize the text and compute the similarity matrix
 vectorizer = TfidfVectorizer(max_features=5000, stop_words='english')
-vectors = vectorizer.fit_transform(new_df['tags']).toarray()
+vectors = vectorizer.fit_transform(new_df['tags'])
 similarity = cosine_similarity(vectors)
 ```
 
@@ -50,8 +50,8 @@ similarity = cosine_similarity(vectors)
 
 ```bash
 # Clone the repository
-git clone https://github.com/username/movie-recommender.git
-cd movie-recommender
+git clone https://github.com/evan-william/tmdb-5000-movie-recommender.git
+cd tmdb-5000-movie-recommender
 
 # Create and activate a virtual environment
 python -m venv venv
@@ -60,15 +60,14 @@ source venv/bin/activate  # On Windows: venv\Scripts\activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Place the dataset files in the root directory
-# - tmdb_5000_movies.csv
-# - tmdb_5000_credits.csv
-
 # Run the application
 python app.py
 ```
 
 Visit `http://127.0.0.1:5000` in your browser to use the application.
+
+The application reads both CSVs from the bundled `data.zip`. To use a local
+copy of the catalog, place both TMDB CSVs alongside `app.py`.
 
 ## Requirements
 

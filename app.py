@@ -21,9 +21,8 @@ def home():
     recommendations = None
     selected_movie = ""
     if request.method == 'POST':
-        selected_movie = request.form.get('movie')
-        if selected_movie:
-            recommendations = get_recommendations(selected_movie, df, similarity_matrix)
+        selected_movie = request.form.get('movie', '').strip()
+        recommendations = get_recommendations(selected_movie, df, similarity_matrix)
     
     return render_template(
         'index.html', 
@@ -33,4 +32,4 @@ def home():
     )
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run()
